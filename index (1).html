@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratório Interativo: Continuidade de Funções</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        canvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+        .math-font {
+            font-family: "Cambria Math", "Times New Roman", serif;
+        }
+        input[type="range"] {
+            accent-color: #2563eb;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Cabeçalho -->
+    <header class="bg-slate-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
+                    <span class="bg-blue-600 text-white px-2.5 py-0.5 rounded-lg text-lg math-font">f(x)</span>
+                    Continuidade de Funções — Laboratório Interativo
+                </h1>
+                <p class="text-slate-300 text-xs sm:text-sm mt-0.5">Exploração gráfica, introdução de funções personalizadas, verificação formal e exercícios</p>
+            </div>
+            <nav class="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+                <button onclick="switchTab('explore')" id="tab-explore" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-blue-600 text-white shadow">
+                    1. Explorar Gráfico
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-300 hover:text-white">
+                    2. Praticar e Testar
+                </button>
+                <button onclick="switchTab('guide')" id="tab-guide" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-300 hover:text-white">
+                    3. Síntese & GitHub
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- ABA 1: EXPLORAR -->
+        <section id="view-explore" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Coluna Esquerda: Controlos -->
+            <div class="lg:col-span-4 space-y-5">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Selecionar Caso de Estudo</label>
+                    <select id="func-select" onchange="selectFunction()" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="custom">✏️ Inserir Função Personalizada (Manual)</option>
+                        <option value="poly">1. Função Polinomial (Contínua em ℝ)</option>
+                        <option value="hole">2. Descontinuidade Evitável (Buraco no domínio)</option>
+                        <option value="displaced">3. Descontinuidade Evitável (Imagem deslocada)</option>
+                        <option value="jump">4. Descontinuidade de Salto (1.ª Espécie)</option>
+                        <option value="infinite">5. Descontinuidade Infinita (Assíntota vertical)</option>
+                        <option value="param">6. Reparar Continuidade (Parâmetro k)</option>
+                    </select>
+
+                    <!-- PAINEL DE FUNÇÃO PERSONALIZADA -->
+                    <div id="custom-panel" class="mt-4 pt-4 border-t border-slate-100 space-y-3">
+                        <div class="flex gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                            <button type="button" id="mode-single-btn" onclick="setCustomMode('single')" class="flex-1 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition">
+                                Expressão Única
+                            </button>
+                            <button type="button" id="mode-piecewise-btn" onclick="setCustomMode('piecewise')" class="flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                                Por Ramos (x = c)
+                            </button>
+                        </div>
+
+                        <!-- Modo Expressão Única -->
+                        <div id="custom-single-inputs" class="space-y-2">
+                            <label class="block text-xs font-semibold text-slate-700">Expressão de <span class="math-font italic">f(x)</span>:</label>
+                            <div class="flex items-center gap-2">
+                                <span class="math-font italic font-bold text-slate-600">f(x) =</span>
+                                <input type="text" id="input-fx" value="(x^2 - 4) / (x - 2)" placeholder="Ex: sin(x)/x ou (x^2-1)/(x-1)"
+                                    onkeydown="if(event.key==='Enter') applyCustomFunction()"
+                                    class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Modo Por Ramos -->
+                        <div id="custom-piecewise-inputs" class="hidden space-y-2.5">
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-semibold text-slate-700 whitespace-nowrap">Ponto de transição <span class="math-font italic">c =</span></label>
+                                <input type="number" id="input-split" value="1" step="0.5"
+                                    class="w-24 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div class="space-y-1.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-medium text-slate-600 w-24 shrink-0">Se <span class="math-font italic">x &lt; c</span>:</span>
+                                    <input type="text" id="input-fx-left" value="2*x + 1" placeholder="Ramo esquerdo"
+                                        class="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-medium text-slate-600 w-24 shrink-0">Se <span class="math-font italic">x = c</span>:</span>
+                                    <input type="text" id="input-fx-eq" value="4" placeholder="Valor ou vazio (∄)"
+                                        class="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-medium text-slate-600 w-24 shrink-0">Se <span class="math-font italic">x &gt; c</span>:</span>
+                                    <input type="text" id="input-fx-right" value="x^2 + 2" placeholder="Ramo direito"
+                                        class="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="applyCustomFunction()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition">
+                            Representar e Analisar Função
+                        </button>
+
+                        <div id="custom-error" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs"></div>
+
+                        <!-- Exemplos rápidos clicáveis -->
+                        <div class="pt-1">
+                            <span class="text-[11px] font-semibold text-slate-400 block mb-1.5">Exemplos rápidos para testar:</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="loadQuickExample('single', 'sin(x)/x', 0)" class="px-2 py-1 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 rounded-md text-[11px] font-mono transition">sin(x)/x</button>
+                                <button type="button" onclick="loadQuickExample('single', 'abs(x - 1)/(x - 1)', 1)" class="px-2 py-1 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 rounded-md text-[11px] font-mono transition">|x-1|/(x-1)</button>
+                                <button type="button" onclick="loadQuickExample('single', '(x^2 - 4)/(x - 2)', 2)" class="px-2 py-1 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 rounded-md text-[11px] font-mono transition">(x²-4)/(x-2)</button>
+                                <button type="button" onclick="loadQuickExample('single', 'sqrt(x + 2)', -2)" class="px-2 py-1 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 rounded-md text-[11px] font-mono transition">√(x+2)</button>
+                                <button type="button" onclick="loadQuickExample('single', '1 / (x^2 - 1)', 1)" class="px-2 py-1 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 rounded-md text-[11px] font-mono transition">1/(x²-1)</button>
+                                <button type="button" onclick="loadQuickExample('piecewise', ['x^2', '3', '2*x'], 1)" class="px-2 py-1 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 rounded-md text-[11px] font-mono transition">Ramos (x=1)</button>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 leading-tight">
+                            Sintaxe suportada: <code class="text-slate-600">+ - * / ^</code>, <code class="text-slate-600">sqrt(x)</code>, <code class="text-slate-600">abs(x)</code>, <code class="text-slate-600">sin(x)</code>, <code class="text-slate-600">cos(x)</code>, <code class="text-slate-600">tan(x)</code>, <code class="text-slate-600">ln(x)</code>, <code class="text-slate-600">exp(x)</code>, <code class="text-slate-600">pi</code>, <code class="text-slate-600">e</code>.
+                        </p>
+                    </div>
+
+                    <div id="func-expression" class="mt-4 p-3.5 bg-blue-50/70 border border-blue-100 rounded-xl text-slate-800 text-sm">
+                        <!-- Expressão inserida via JS -->
+                    </div>
+                </div>
+
+                <!-- Controlos de Ponto a e Parâmetro k -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="slider-a" class="text-sm font-semibold text-slate-700">Ponto de análise (<span class="math-font italic">x = a</span>):</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="input-a-num" step="0.1" min="-10" max="10" value="2.0" onchange="updateA(this.value)"
+                                    class="w-16 px-2 py-0.5 bg-blue-50 border border-blue-200 text-blue-800 font-bold rounded-md text-sm text-right">
+                            </div>
+                        </div>
+                        <input type="range" id="slider-a" min="-5" max="5" step="0.1" value="2" oninput="updateA(this.value)" class="w-full cursor-pointer">
+                        <div class="flex justify-between text-xs text-slate-400 mt-1">
+                            <span>-5</span>
+                            <button onclick="snapToCritical()" class="text-blue-600 hover:underline font-medium">Ir para ponto crítico</button>
+                            <span>5</span>
+                        </div>
+                    </div>
+
+                    <div id="param-control" class="hidden pt-3 border-t border-slate-100">
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="slider-k" class="text-sm font-semibold text-purple-700">Parâmetro ajustável (<span class="math-font italic">k</span>):</label>
+                            <span id="val-k" class="px-2.5 py-0.5 bg-purple-100 text-purple-800 font-bold rounded-md text-sm">0.0</span>
+                        </div>
+                        <input type="range" id="slider-k" min="-3" max="5" step="0.1" value="0" oninput="updateK(this.value)" class="w-full accent-purple-600 cursor-pointer">
+                        <p class="text-xs text-slate-500 mt-1">Ajusta o valor de <span class="math-font italic">k</span> para tornar a função contínua em <span class="math-font italic">x = 1</span>.</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100">
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="slider-eps" class="text-sm font-semibold text-emerald-700">Aproximação lateral (<span class="math-font italic">δ</span>):</label>
+                            <span id="val-eps" class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded-md text-sm">0.40</span>
+                        </div>
+                        <input type="range" id="slider-eps" min="0.05" max="1.0" step="0.05" value="0.4" oninput="updateDelta(this.value)" class="w-full accent-emerald-600 cursor-pointer">
+                        <p class="text-xs text-slate-500 mt-1">Observa os pontos <span class="math-font italic">a - δ</span> (esquerda) e <span class="math-font italic">a + δ</span> (direita) a aproximarem-se de <span class="math-font italic">a</span>.</p>
+                    </div>
+                </div>
+
+                <!-- Checklist das 3 Condições -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">Verificação das 3 Condições em <span class="math-font italic lowercase">x = a</span></h2>
+                    <div id="conditions-panel" class="space-y-2.5 text-sm">
+                        <!-- Preenchido dinamicamente -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coluna Direita: Canvas Gráfico e Diagnóstico -->
+            <div class="lg:col-span-8 flex flex-col gap-5">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex-grow flex flex-col">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3 px-1">
+                        <div class="flex items-center gap-4 text-xs font-medium text-slate-600">
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span> Gráfico de <span class="math-font italic">f</span></span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Limite à esq. (<span class="math-font italic">x → a⁻</span>)</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Limite à dir. (<span class="math-font italic">x → a⁺</span>)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="zoomGraph(0.8)" title="Aproximar" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-xs font-bold text-slate-700">+</button>
+                            <button onclick="zoomGraph(1.25)" title="Afastar" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-xs font-bold text-slate-700">−</button>
+                            <button onclick="resetZoom()" title="Repor vista" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-xs text-slate-600">Repor janela</button>
+                        </div>
+                    </div>
+                    <div class="relative w-full h-[380px] sm:h-[440px] bg-slate-50 rounded-xl overflow-hidden border border-slate-200">
+                        <canvas id="graphCanvas" class="w-full h-full"></canvas>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 text-right">Dica: Clica ou arrasta no gráfico para mover <span class="math-font italic">x = a</span></p>
+                </div>
+
+                <!-- Veredicto Imediato -->
+                <div id="verdict-box" class="p-5 rounded-2xl border shadow-sm transition-all">
+                    <!-- Preenchido dinamicamente -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 2: PRATICAR E TESTAR -->
+        <section id="view-quiz" class="hidden max-w-4xl mx-auto space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <span id="quiz-badge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-100 text-blue-700">Questão 1 de 6</span>
+                        <h2 id="quiz-title" class="text-lg font-bold text-slate-800 mt-2">Análise Gráfica de Continuidade</h2>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-500 block">Pontuação</span>
+                        <span id="quiz-score" class="text-xl font-bold text-blue-600">0 / 6</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-6">
+                        <div class="w-full h-64 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+                            <canvas id="quizCanvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+                    <div class="md:col-span-6 space-y-4">
+                        <p id="quiz-question" class="text-slate-700 font-medium leading-relaxed"></p>
+                        <div id="quiz-options" class="space-y-2.5">
+                            <!-- Botões de opção -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feedback Imediato -->
+                <div id="quiz-feedback" class="hidden mt-6 p-4 rounded-xl border text-sm leading-relaxed">
+                    <!-- Explicação pedagógica -->
+                </div>
+
+                <div class="mt-6 flex justify-between items-center pt-4 border-t border-slate-100">
+                    <button onclick="resetQuiz()" class="text-sm text-slate-500 hover:text-slate-800 font-medium">Reiniciar Exercícios</button>
+                    <button id="btn-next-quiz" onclick="nextQuestion()" class="hidden px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+                        Próxima Questão →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 3: SÍNTESE & GITHUB -->
+        <section id="view-guide" class="hidden max-w-4xl mx-auto space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                <h2 class="text-xl font-bold text-slate-800">Definição Formal de Continuidade num Ponto</h2>
+                <p class="text-slate-600 text-sm leading-relaxed">
+                    Seja <span class="math-font italic">f</span> uma função real de variável real e <span class="math-font italic">a ∈ D<sub>f</sub></span> um ponto de acumulação do seu domínio. Diz-se que <span class="math-font italic">f</span> é <strong>contínua em <span class="math-font italic">x = a</span></strong> se e só se existir <span class="math-font italic">lim<sub>x→a</sub> f(x) = f(a)</span>, o que equivale a verificar simultaneamente três condições:
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="font-bold text-blue-700 text-sm mb-1">1. Existência de imagem</div>
+                        <p class="text-xs text-slate-600">O ponto <span class="math-font italic">a</span> pertence ao domínio de <span class="math-font italic">f</span>, ou seja, <span class="math-font italic">f(a)</span> está definido.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="font-bold text-blue-700 text-sm mb-1">2. Existência de limite</div>
+                        <p class="text-xs text-slate-600">Os limites laterais existem, são finitos e iguais: <span class="math-font italic">lim<sub>x→a⁻</sub> f(x) = lim<sub>x→a⁺</sub> f(x)</span>.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="font-bold text-blue-700 text-sm mb-1">3. Coincidência</div>
+                        <p class="text-xs text-slate-600">O valor do limite coincide com a imagem da função no ponto: <span class="math-font italic">lim<sub>x→a</sub> f(x) = f(a)</span>.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 text-slate-100 p-6 rounded-2xl shadow-sm space-y-4">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    Como publicar esta aplicação no GitHub Pages (Gratuito)
+                </h2>
+                <p class="text-sm text-slate-300">Esta aplicação foi desenvolvida num único ficheiro autónomo (<code class="bg-slate-800 px-1.5 py-0.5 rounded text-blue-300">index.html</code>), sem dependências de servidor, ideal para alojamento estático no GitHub:</p>
+                <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300">
+                    <li>Cria um novo repositório público no GitHub (por exemplo, <code class="text-blue-300">continuidade-funcoes</code>).</li>
+                    <li>Carrega este ficheiro com o nome exato <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">index.html</code> para a raiz do repositório.</li>
+                    <li>Acede a <strong>Settings → Pages</strong> no menu do repositório.</li>
+                    <li>Em <strong>Build and deployment → Branch</strong>, seleciona <code class="text-blue-300">main</code> e a pasta <code class="text-blue-300">/ (root)</code>, e clica em <strong>Save</strong>.</li>
+                    <li>Após cerca de 1 minuto, o GitHub disponibilizará o endereço público para partilhares com os teus alunos.</li>
+                </ol>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- ESTADO DA APLICAÇÃO ---
+        let state = {
+            funcKey: 'custom',
+            customMode: 'single', // 'single' ou 'piecewise'
+            a: 2.0,
+            k: 0.0,
+            delta: 0.4,
+            isDragging: false,
+            view: { xMin: -5, xMax: 5, yMin: -4, yMax: 6 }
+        };
+
+        // Objeto para guardar a função personalizada compilada
+        let customFuncObj = {
+            name: "Função Personalizada",
+            criticalA: 2.0,
+            hasParam: false,
+            isCustom: true,
+            mode: 'single',
+            splitC: 1.0,
+            exprHTML: '',
+            eval: (x) => (x * x - 4) / (x - 2),
+            domainCheck: (x) => Math.abs(x - 2) > 1e-9,
+            asymptote: null,
+            jumpAt: null,
+            holeAt: null
+        };
+
+        // Pré-processamento de sintaxe matemática portuguesa/escolar (ex: ln(x) -> log(x), tg(x) -> tan(x), vírgula decimal)
+        function normalizeMathInput(raw) {
+            if (!raw) return "";
+            return raw
+                .replace(/,/g, '.')
+                .replace(/ln\s*\(/gi, 'log(')
+                .replace(/tg\s*\(/gi, 'tan(')
+                .replace(/sen\s*\(/gi, 'sin(')
+                .replace(/√\s*\(/g, 'sqrt(');
+        }
+
+        function safeEvalCompiled(compiled, x) {
+            try {
+                const res = compiled.evaluate({ x: x });
+                if (typeof res === 'object' && res !== null && 're' in res) {
+                    // Número complexo (ex: raiz quadrada de negativo) -> fora do domínio real
+                    return Math.abs(res.im) < 1e-10 ? res.re : NaN;
+                }
+                return typeof res === 'number' ? res : NaN;
+            } catch (e) {
+                return NaN;
+            }
+        }
+
+        function setCustomMode(mode) {
+            state.customMode = mode;
+            const btnSingle = document.getElementById('mode-single-btn');
+            const btnPiece = document.getElementById('mode-piecewise-btn');
+            const divSingle = document.getElementById('custom-single-inputs');
+            const divPiece = document.getElementById('custom-piecewise-inputs');
+
+            if (mode === 'single') {
+                btnSingle.className = "flex-1 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition";
+                btnPiece.className = "flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition";
+                divSingle.classList.remove('hidden');
+                divPiece.classList.add('hidden');
+            } else {
+                btnPiece.className = "flex-1 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition";
+                btnSingle.className = "flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition";
+                divPiece.classList.remove('hidden');
+                divSingle.classList.add('hidden');
+            }
+        }
+
+        function loadQuickExample(mode, expr, targetA) {
+            document.getElementById('func-select').value = 'custom';
+            state.funcKey = 'custom';
+            document.getElementById('custom-panel').classList.remove('hidden');
+            document.getElementById('param-control').classList.add('hidden');
+
+            setCustomMode(mode);
+            if (mode === 'single') {
+                document.getElementById('input-fx').value = expr;
+            } else {
+                document.getElementById('input-fx-left').value = expr[0];
+                document.getElementById('input-fx-eq').value = expr[1];
+                document.getElementById('input-fx-right').value = expr[2];
+                document.getElementById('input-split').value = targetA;
+            }
+            applyCustomFunction(targetA);
+        }
+
+        function applyCustomFunction(overrideA = null) {
+            const errBox = document.getElementById('custom-error');
+            errBox.classList.add('hidden');
+
+            try {
+                if (state.customMode === 'single') {
+                    const rawExpr = document.getElementById('input-fx').value.trim();
+                    if (!rawExpr) throw new Error("Introduz uma expressão para f(x).");
+
+                    const norm = normalizeMathInput(rawExpr);
+                    const compiled = math.compile(norm);
+                    // Testar compilação num ponto de teste
+                    compiled.evaluate({ x: 1.2345 });
+
+                    customFuncObj = {
+                        name: "Função Personalizada",
+                        criticalA: overrideA !== null ? overrideA : state.a,
+                        hasParam: false,
+                        isCustom: true,
+                        mode: 'single',
+                        splitC: null,
+                        exprHTML: `<span class="math-font italic font-semibold">f(x) = ${rawExpr}</span><br><span class="text-xs text-slate-500">Função definida pelo utilizador. Move o seletor <span class="math-font italic">x = a</span> para inspecionar qualquer ponto.</span>`,
+                        eval: (x) => {
+                            const val = safeEvalCompiled(compiled, x);
+                            return Number.isFinite(val) ? val : NaN;
+                        },
+                        domainCheck: (x) => {
+                            const val = safeEvalCompiled(compiled, x);
+                            return Number.isFinite(val);
+                        },
+                        asymptote: null,
+                        jumpAt: null,
+                        holeAt: null
+                    };
+                } else {
+                    const rawLeft = document.getElementById('input-fx-left').value.trim();
+                    const rawEq = document.getElementById('input-fx-eq').value.trim();
+                    const rawRight = document.getElementById('input-fx-right').value.trim();
+                    const splitC = parseFloat(document.getElementById('input-split').value);
+
+                    if (!rawLeft || !rawRight || Number.isNaN(splitC)) {
+                        throw new Error("Preenche os ramos esquerdo, direito e o ponto de transição c.");
+                    }
+
+                    const compLeft = math.compile(normalizeMathInput(rawLeft));
+                    const compRight = math.compile(normalizeMathInput(rawRight));
+                    const compEq = rawEq !== "" ? math.compile(normalizeMathInput(rawEq)) : null;
+
+                    compLeft.evaluate({ x: splitC - 0.5 });
+                    compRight.evaluate({ x: splitC + 0.5 });
+                    if (compEq) compEq.evaluate({ x: splitC });
+
+                    const cStr = splitC.toString().replace('.', ',');
+                    const eqText = rawEq !== "" ? `${rawEq}, se x = ${cStr}` : `não definida, se x = ${cStr}`;
+
+                    customFuncObj = {
+                        name: "Função por Ramos Personalizada",
+                        criticalA: splitC,
+                        hasParam: false,
+                        isCustom: true,
+                        mode: 'piecewise',
+                        splitC: splitC,
+                        exprHTML: `<span class="math-font italic font-semibold text-xs leading-relaxed block">
+                            f(x) = { ${rawLeft}, se x &lt; ${cStr}<br>
+                            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${eqText}<br>
+                            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${rawRight}, se x &gt; ${cStr} }
+                        </span>`,
+                        eval: (x) => {
+                            if (Math.abs(x - splitC) < 1e-9) {
+                                if (!compEq) return NaN;
+                                const v = safeEvalCompiled(compEq, x);
+                                return Number.isFinite(v) ? v : NaN;
+                            }
+                            const v = x < splitC ? safeEvalCompiled(compLeft, x) : safeEvalCompiled(compRight, x);
+                            return Number.isFinite(v) ? v : NaN;
+                        },
+                        domainCheck: (x) => {
+                            if (Math.abs(x - splitC) < 1e-9) {
+                                if (!compEq) return false;
+                                return Number.isFinite(safeEvalCompiled(compEq, x));
+                            }
+                            const v = x < splitC ? safeEvalCompiled(compLeft, x) : safeEvalCompiled(compRight, x);
+                            return Number.isFinite(v);
+                        },
+                        asymptote: null,
+                        jumpAt: null,
+                        holeAt: null
+                    };
+
+                    if (overrideA === null) overrideA = splitC;
+                }
+
+                functionsData.custom = customFuncObj;
+                document.getElementById('func-expression').innerHTML = customFuncObj.exprHTML;
+
+                if (overrideA !== null) {
+                    state.a = overrideA;
+                    document.getElementById('slider-a').value = Math.max(-5, Math.min(5, overrideA));
+                    document.getElementById('input-a-num').value = overrideA.toFixed(1);
+                }
+                updateAnalysis();
+            } catch (err) {
+                errBox.textContent = "Erro na expressão matemática: " + (err.message || "verifica os parênteses e operadores.");
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        const functionsData = {
+            custom: customFuncObj,
+            poly: {
+                name: "Função Polinomial",
+                criticalA: 1.0,
+                hasParam: false,
+                exprHTML: `<span class="math-font italic font-semibold">f(x) = 0,5x² - 0,5x + 1</span><br><span class="text-xs text-slate-500">Domínio: ℝ. Qualquer função polinomial é contínua em todo o seu domínio.</span>`,
+                eval: (x, k) => 0.5 * x * x - 0.5 * x + 1,
+                domainCheck: (x) => true,
+                asymptote: null,
+                jumpAt: null,
+                holeAt: null
+            },
+            hole: {
+                name: "Descontinuidade Evitável (Buraco)",
+                criticalA: 1.0,
+                hasParam: false,
+                exprHTML: `<span class="math-font italic font-semibold">f(x) = (x² - 1) / (x - 1)</span><br><span class="text-xs text-slate-500">Domínio: ℝ \ {1}. Para x ≠ 1, simplifica-se para f(x) = x + 1, mas f(1) não existe.</span>`,
+                eval: (x, k) => Math.abs(x - 1) < 1e-9 ? NaN : (x * x - 1) / (x - 1),
+                domainCheck: (x) => Math.abs(x - 1) > 1e-9,
+                asymptote: null,
+                jumpAt: null,
+                holeAt: { x: 1, y: 2 }
+            },
+            displaced: {
+                name: "Descontinuidade Evitável (Imagem deslocada)",
+                criticalA: 1.0,
+                hasParam: false,
+                exprHTML: `<span class="math-font italic font-semibold">f(x) = { x + 1, se x ≠ 1 ;  0,5, se x = 1 }</span><br><span class="text-xs text-slate-500">Domínio: ℝ. Existe f(1) = 0,5 e existe lim<sub>x→1</sub> f(x) = 2, mas são diferentes.</span>`,
+                eval: (x, k) => Math.abs(x - 1) < 1e-9 ? 0.5 : x + 1,
+                domainCheck: (x) => true,
+                asymptote: null,
+                jumpAt: null,
+                holeAt: { x: 1, y: 2 }
+            },
+            jump: {
+                name: "Descontinuidade de Salto",
+                criticalA: 1.0,
+                hasParam: false,
+                exprHTML: `<span class="math-font italic font-semibold">f(x) = { 0,5x + 0,5, se x &lt; 1 ;  x + 1,5, se x ≥ 1 }</span><br><span class="text-xs text-slate-500">Domínio: ℝ. Os limites laterais em x = 1 são finitos mas distintos (1 ≠ 2,5).</span>`,
+                eval: (x, k) => x < 1 - 1e-9 ? 0.5 * x + 0.5 : x + 1.5,
+                domainCheck: (x) => true,
+                asymptote: null,
+                jumpAt: { x: 1, yLeft: 1.0, yRight: 2.5, closedRight: true },
+                holeAt: null
+            },
+            infinite: {
+                name: "Descontinuidade Infinita",
+                criticalA: 1.0,
+                hasParam: false,
+                exprHTML: `<span class="math-font italic font-semibold">f(x) = 1 / (x - 1) + 1</span><br><span class="text-xs text-slate-500">Domínio: ℝ \ {1}. Em x = 1 existe uma assíntota vertical; os limites laterais são ±∞.</span>`,
+                eval: (x, k) => Math.abs(x - 1) < 1e-9 ? NaN : 1 / (x - 1) + 1,
+                domainCheck: (x) => Math.abs(x - 1) > 1e-9,
+                asymptote: 1.0,
+                jumpAt: null,
+                holeAt: null
+            },
+            param: {
+                name: "Reparar Continuidade com Parâmetro k",
+                criticalA: 1.0,
+                hasParam: true,
+                exprHTML: `<span class="math-font italic font-semibold">f(x) = { -0,5x² + 2,5, se x &lt; 1 ;  x + k, se x ≥ 1 }</span><br><span class="text-xs text-slate-500">Determina k de modo que lim<sub>x→1⁻</sub> f(x) = lim<sub>x→1⁺</sub> f(x) = f(1).</span>`,
+                eval: (x, k) => x < 1 - 1e-9 ? -0.5 * x * x + 2.5 : x + k,
+                domainCheck: (x) => true,
+                asymptote: null,
+                getJump: (k) => ({ x: 1, yLeft: 2.0, yRight: 1 + k, closedRight: true }),
+                holeAt: null
+            }
+        };
+
+        // --- NAVEGAÇÃO ---
+        function switchTab(tab) {
+            ['explore', 'quiz', 'guide'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-blue-600', 'text-white', 'shadow');
+                btn.classList.add('text-slate-300');
+            });
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tab}`);
+            activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow');
+            activeBtn.classList.remove('text-slate-300');
+
+            if (tab === 'explore') drawMainGraph();
+            if (tab === 'quiz') renderQuizQuestion();
+        }
+
+        // --- CONTROLOS DO EXPLORADOR ---
+        function selectFunction() {
+            state.funcKey = document.getElementById('func-select').value;
+            const customPanel = document.getElementById('custom-panel');
+            const paramBox = document.getElementById('param-control');
+
+            if (state.funcKey === 'custom') {
+                customPanel.classList.remove('hidden');
+                paramBox.classList.add('hidden');
+                applyCustomFunction();
+                return;
+            } else {
+                customPanel.classList.add('hidden');
+            }
+
+            const fn = functionsData[state.funcKey];
+            document.getElementById('func-expression').innerHTML = fn.exprHTML;
+
+            if (fn.hasParam) {
+                paramBox.classList.remove('hidden');
+                state.a = 1.0;
+                document.getElementById('slider-a').value = 1.0;
+                document.getElementById('input-a-num').value = "1.0";
+            } else {
+                paramBox.classList.add('hidden');
+                state.a = fn.criticalA;
+                document.getElementById('slider-a').value = fn.criticalA;
+                document.getElementById('input-a-num').value = fn.criticalA.toFixed(1);
+            }
+            updateAnalysis();
+        }
+
+        function updateA(val) {
+            const parsed = parseFloat(val);
+            if (Number.isNaN(parsed)) return;
+            state.a = Math.round(parsed * 100) / 100;
+            document.getElementById('slider-a').value = Math.max(-5, Math.min(5, state.a));
+            document.getElementById('input-a-num').value = state.a.toString();
+            updateAnalysis();
+        }
+
+        function updateK(val) {
+            state.k = Math.round(parseFloat(val) * 10) / 10;
+            document.getElementById('val-k').textContent = state.k.toFixed(1);
+            updateAnalysis();
+        }
+
+        function updateDelta(val) {
+            state.delta = parseFloat(val);
+            document.getElementById('val-eps').textContent = state.delta.toFixed(2);
+            drawMainGraph();
+        }
+
+        function snapToCritical() {
+            const fn = functionsData[state.funcKey];
+            updateA(fn.criticalA);
+        }
+
+        function zoomGraph(factor) {
+            const cx = (state.view.xMin + state.view.xMax) / 2;
+            const cy = (state.view.yMin + state.view.yMax) / 2;
+            const hw = ((state.view.xMax - state.view.xMin) / 2) * factor;
+            const hh = ((state.view.yMax - state.view.yMin) / 2) * factor;
+            state.view = { xMin: cx - hw, xMax: cx + hw, yMin: cy - hh, yMax: cy + hh };
+            drawMainGraph();
+        }
+
+        function resetZoom() {
+            state.view = { xMin: -5, xMax: 5, yMin: -4, yMax: 6 };
+            drawMainGraph();
+        }
+
+        // --- CÁLCULO NUMÉRICO E ANÁLISE DE LIMITES ---
+        function estimateSideLimit(fn, a, dir, k) {
+            // Avalia aproximação progressiva a ± h com h = 10^-4, 10^-6, 10^-8
+            const steps = [1e-4, 1e-6, 1e-8];
+            const vals = steps.map(h => fn.eval(a + dir * h, k));
+
+            // Se algum passo é NaN ou infinito, verificar tendência
+            if (vals.some(v => Number.isNaN(v))) {
+                // Pode estar fora do domínio desse lado (ex: sqrt(x) à esquerda de 0)
+                return { exists: false, value: NaN, infinite: false };
+            }
+
+            const v1 = vals[0], v2 = vals[1], v3 = vals[2];
+            // Detetar divergência para ±∞ (crescimento rápido e módulo grande)
+            if (Math.abs(v3) > 1e5 && Math.abs(v3) > Math.abs(v2) * 10) {
+                return { exists: false, value: v3 > 0 ? Infinity : -Infinity, infinite: true };
+            }
+
+            // Verificar convergência numérica
+            if (Math.abs(v3 - v2) < 1e-3 && Math.abs(v2 - v1) < 1e-1) {
+                // Arredondar ruído numérico residual (ex: 3.99999999 -> 4)
+                const clean = Math.abs(v3 - Math.round(v3)) < 1e-6 ? Math.round(v3) : v3;
+                return { exists: true, value: clean, infinite: false };
+            }
+
+            // Oscilação (ex: sin(1/x))
+            return { exists: false, value: NaN, infinite: false };
+        }
+
+        function analyzeAtPoint(fn, a, k) {
+            const inDomain = fn.domainCheck(a);
+            const fa = inDomain ? fn.eval(a, k) : NaN;
+
+            const leftRes = estimateSideLimit(fn, a, -1, k);
+            const rightRes = estimateSideLimit(fn, a, 1, k);
+
+            const isAsymptote = (fn.asymptote !== null && Math.abs(a - fn.asymptote) < 1e-5) || leftRes.infinite || rightRes.infinite;
+
+            const cond1 = inDomain && Number.isFinite(fa);
+            const cond2 = leftRes.exists && rightRes.exists && Math.abs(leftRes.value - rightRes.value) < 1e-3;
+            const limVal = cond2 ? (leftRes.value + rightRes.value) / 2 : NaN;
+            const cond3 = cond1 && cond2 && Math.abs(fa - limVal) < 1e-3;
+
+            return {
+                inDomain,
+                fa,
+                limLeft: leftRes.value,
+                limRight: rightRes.value,
+                leftExists: leftRes.exists,
+                rightExists: rightRes.exists,
+                limVal,
+                cond1,
+                cond2,
+                cond3,
+                isAsymptote
+            };
+        }
+
+        function formatNum(n) {
+            if (Number.isNaN(n)) return "Não existe / Indefinido";
+            if (n === Infinity) return "+∞";
+            if (n === -Infinity) return "-∞";
+            const rounded = Math.round(n * 1000) / 1000;
+            return rounded.toString().replace('.', ',');
+        }
+
+        function updateAnalysis() {
+            const fn = functionsData[state.funcKey];
+            const res = analyzeAtPoint(fn, state.a, state.k);
+            const aStr = (Math.round(state.a * 100) / 100).toString().replace('.', ',');
+
+            const badge = (ok) => ok
+                ? `<span class="px-2 py-0.5 text-xs font-bold rounded bg-emerald-100 text-emerald-800">Cumpre</span>`
+                : `<span class="px-2 py-0.5 text-xs font-bold rounded bg-rose-100 text-rose-800">Falha</span>`;
+
+            const condHTML = `
+                <div class="p-3 rounded-xl border ${res.cond1 ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/50 border-rose-200'}">
+                    <div class="flex justify-between items-center font-semibold text-slate-800">
+                        <span>1. Existe <span class="math-font italic">f(${aStr})</span>?</span>
+                        ${badge(res.cond1)}
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">
+                        ${res.cond1 ? `Sim, <span class="math-font italic">f(${aStr}) = ${formatNum(res.fa)}</span>.` : `Não, <span class="math-font italic">x = ${aStr}</span> não pertence ao domínio de <span class="math-font italic">f</span>.`}
+                    </p>
+                </div>
+
+                <div class="p-3 rounded-xl border ${res.cond2 ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/50 border-rose-200'}">
+                    <div class="flex justify-between items-center font-semibold text-slate-800">
+                        <span>2. Existe <span class="math-font italic">lim<sub>x→${aStr}</sub> f(x)</span>?</span>
+                        ${badge(res.cond2)}
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">
+                        Esq: <span class="math-font italic">${formatNum(res.limLeft)}</span> | Dir: <span class="math-font italic">${formatNum(res.limRight)}</span>.<br>
+                        ${res.cond2 ? `Como são finitos e iguais, o limite é <strong>${formatNum(res.limVal)}</strong>.` : `Os limites laterais não são ambos finitos e iguais.`}
+                    </p>
+                </div>
+
+                <div class="p-3 rounded-xl border ${res.cond3 ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/50 border-rose-200'}">
+                    <div class="flex justify-between items-center font-semibold text-slate-800">
+                        <span>3. <span class="math-font italic">lim<sub>x→${aStr}</sub> f(x) = f(${aStr})</span>?</span>
+                        ${badge(res.cond3)}
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">
+                        ${res.cond3
+                            ? `Sim, ambos são iguais a <strong>${formatNum(res.fa)}</strong>.`
+                            : (!res.cond1 || !res.cond2 ? `Não aplicável porque falha uma das condições anteriores.` : `Não, o limite (${formatNum(res.limVal)}) difere da imagem (${formatNum(res.fa)}).`)}
+                    </p>
+                </div>
+            `;
+            document.getElementById('conditions-panel').innerHTML = condHTML;
+
+            // Caixa de Veredicto
+            const vBox = document.getElementById('verdict-box');
+            if (res.cond3) {
+                vBox.className = "p-5 rounded-2xl border border-emerald-300 bg-emerald-50 text-emerald-950 shadow-sm";
+                vBox.innerHTML = `
+                    <div class="flex items-center gap-2 font-bold text-base text-emerald-800">
+                        <span>✓ Função CONTÍNUA em x = ${aStr}</span>
+                    </div>
+                    <p class="text-sm mt-1 text-emerald-900">
+                        Todas as três condições são verificadas: <span class="math-font italic">lim<sub>x→${aStr}</sub> f(x) = f(${aStr}) = ${formatNum(res.fa)}</span>. Geometricamente, não há quebras, saltos nem buracos no gráfico neste ponto.
+                    </p>
+                `;
+            } else {
+                let reason = "";
+                if (res.isAsymptote) {
+                    reason = "<strong>Descontinuidade Infinita (ou essencial):</strong> A reta vertical x = " + aStr + " é uma assíntota ao gráfico da função (limite infinito).";
+                } else if (!res.leftExists && !res.rightExists) {
+                    reason = "<strong>Fora do domínio / Limite inexistente:</strong> A função não está definida numa vizinhança de x = " + aStr + " ou o limite não existe.";
+                } else if (!res.leftExists || !res.rightExists) {
+                    reason = "<strong>Extremo do domínio (continuidade apenas lateral):</strong> A função só está definida de um dos lados de x = " + aStr + ", pelo que não existe limite bilateral.";
+                } else if (!res.cond2) {
+                    reason = "<strong>Descontinuidade de Salto (1.ª espécie):</strong> Os limites laterais existem e são finitos, mas são diferentes (" + formatNum(res.limLeft) + " ≠ " + formatNum(res.limRight) + ").";
+                } else if (!res.cond1) {
+                    reason = "<strong>Descontinuidade Evitável (lacuna):</strong> O limite existe (" + formatNum(res.limVal) + "), mas a função não está definida em x = " + aStr + ".";
+                } else {
+                    reason = "<strong>Descontinuidade Evitável (imagem deslocada):</strong> O limite existe (" + formatNum(res.limVal) + "), mas não coincide com f(" + aStr + ") = " + formatNum(res.fa) + ".";
+                }
+
+                vBox.className = "p-5 rounded-2xl border border-rose-300 bg-rose-50 text-rose-950 shadow-sm";
+                vBox.innerHTML = `
+                    <div class="flex items-center gap-2 font-bold text-base text-rose-800">
+                        <span>✕ Função DESCONTÍNUA em x = ${aStr}</span>
+                    </div>
+                    <p class="text-sm mt-1 text-rose-900">${reason}</p>
+                `;
+            }
+
+            drawMainGraph();
+        }
+
+        // --- DESENHO DO GRÁFICO ---
+        function setupCanvas(canvas) {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            return { ctx, width: rect.width, height: rect.height };
+        }
+
+        function drawCoordinateSystem(ctx, width, height, xMin, xMax, yMin, yMax) {
+            const toPxX = x => ((x - xMin) / (xMax - xMin)) * width;
+            const toPxY = y => height - ((y - yMin) / (yMax - yMin)) * height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const stepX = Math.max(1, Math.round((xMax - xMin) / 10));
+            const stepY = Math.max(1, Math.round((yMax - yMin) / 10));
+
+            // Grelha
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.lineWidth = 1;
+            for (let x = Math.ceil(xMin / stepX) * stepX; x <= Math.floor(xMax); x += stepX) {
+                const px = toPxX(x);
+                ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, height); ctx.stroke();
+            }
+            for (let y = Math.ceil(yMin / stepY) * stepY; y <= Math.floor(yMax); y += stepY) {
+                const py = toPxY(y);
+                ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(width, py); ctx.stroke();
+            }
+
+            // Eixos principais
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 1.5;
+            const y0 = toPxY(0);
+            const x0 = toPxX(0);
+            if (y0 >= 0 && y0 <= height) {
+                ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(width, y0); ctx.stroke();
+            }
+            if (x0 >= 0 && x0 <= width) {
+                ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, height); ctx.stroke();
+            }
+
+            // Etiquetas numéricas
+            ctx.fillStyle = "#64748b";
+            ctx.font = "11px sans-serif";
+            ctx.textAlign = "center";
+            for (let x = Math.ceil(xMin / stepX) * stepX; x <= Math.floor(xMax); x += stepX) {
+                if (x === 0) continue;
+                ctx.fillText(x, toPxX(x), Math.min(Math.max(y0 + 14, 14), height - 6));
+            }
+            ctx.textAlign = "right";
+            for (let y = Math.ceil(yMin / stepY) * stepY; y <= Math.floor(yMax); y += stepY) {
+                if (y === 0) continue;
+                ctx.fillText(y, Math.min(Math.max(x0 - 6, 22), width - 6), toPxY(y) + 4);
+            }
+
+            return { toPxX, toPxY };
+        }
+
+        function drawPointMarker(ctx, px, py, filled, color) {
+            ctx.beginPath();
+            ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+            if (filled) {
+                ctx.fillStyle = color;
+                ctx.fill();
+            } else {
+                ctx.fillStyle = "#ffffff";
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = color;
+                ctx.stroke();
+            }
+        }
+
+        function drawMainGraph() {
+            const canvas = document.getElementById('graphCanvas');
+            if (!canvas) return;
+            const { ctx, width, height } = setupCanvas(canvas);
+            const { xMin, xMax, yMin, yMax } = state.view;
+            const { toPxX, toPxY } = drawCoordinateSystem(ctx, width, height, xMin, xMax, yMin, yMax);
+
+            const fn = functionsData[state.funcKey];
+            const k = state.k;
+
+            // Linha vertical x = a
+            const pxA = toPxX(state.a);
+            ctx.save();
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(pxA, 0); ctx.lineTo(pxA, height); ctx.stroke();
+            ctx.restore();
+
+            // Assíntota vertical pré-definida se existir
+            if (fn.asymptote !== null) {
+                const pxAsym = toPxX(fn.asymptote);
+                ctx.save();
+                ctx.setLineDash([6, 4]);
+                ctx.strokeStyle = "#e11d48";
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(pxAsym, 0); ctx.lineTo(pxAsym, height); ctx.stroke();
+                ctx.restore();
+            }
+
+            // Desenhar curva da função com deteção automática de saltos e assíntotas
+            ctx.strokeStyle = "#2563eb";
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            let penDown = false;
+            let prevY = NaN;
+            const steps = 800;
+            const dx = (xMax - xMin) / steps;
+
+            for (let i = 0; i <= steps; i++) {
+                const x = xMin + i * dx;
+
+                // Saltar ponto de transição em funções por ramos
+                if (fn.isCustom && fn.mode === 'piecewise' && Math.abs(x - fn.splitC) < dx * 0.8) {
+                    penDown = false;
+                    prevY = NaN;
+                    continue;
+                }
+                const jumpInfo = fn.getJump ? fn.getJump(k) : fn.jumpAt;
+                if (jumpInfo && Math.abs(x - jumpInfo.x) < dx * 0.8) {
+                    penDown = false;
+                    prevY = NaN;
+                    continue;
+                }
+
+                const y = fn.eval(x, k);
+                if (!Number.isFinite(y) || y < yMin - 3 || y > yMax + 3) {
+                    penDown = false;
+                    prevY = NaN;
+                    continue;
+                }
+
+                // Quebrar traço se houver salto brusco (assíntota vertical ou degrau)
+                if (Number.isFinite(prevY) && Math.abs(y - prevY) > (yMax - yMin) * 0.45) {
+                    penDown = false;
+                }
+
+                const px = toPxX(x);
+                const py = toPxY(y);
+                if (!penDown) {
+                    ctx.moveTo(px, py);
+                    penDown = true;
+                } else {
+                    ctx.lineTo(px, py);
+                }
+                prevY = y;
+            }
+            ctx.stroke();
+
+            // Marcadores visuais automáticos para funções personalizadas no ponto crítico ou em x = a
+            if (fn.isCustom) {
+                const checkPoints = [state.a];
+                if (fn.mode === 'piecewise' && Math.abs(fn.splitC - state.a) > 1e-4) {
+                    checkPoints.push(fn.splitC);
+                }
+                checkPoints.forEach(pt => {
+                    const analysis = analyzeAtPoint(fn, pt, k);
+                    if (analysis.leftExists && (!analysis.cond1 || Math.abs(analysis.limLeft - analysis.fa) > 1e-3)) {
+                        if (analysis.limLeft >= yMin && analysis.limLeft <= yMax) {
+                            drawPointMarker(ctx, toPxX(pt), toPxY(analysis.limLeft), false, "#2563eb");
+                        }
+                    }
+                    if (analysis.rightExists && (!analysis.cond1 || Math.abs(analysis.limRight - analysis.fa) > 1e-3)) {
+                        if (analysis.limRight >= yMin && analysis.limRight <= yMax) {
+                            drawPointMarker(ctx, toPxX(pt), toPxY(analysis.limRight), false, "#2563eb");
+                        }
+                    }
+                    if (analysis.cond1 && analysis.fa >= yMin && analysis.fa <= yMax) {
+                        drawPointMarker(ctx, toPxX(pt), toPxY(analysis.fa), true, "#2563eb");
+                    }
+                });
+            }
+
+            // Desenhar pontos especiais dos casos pré-definidos
+            if (fn.holeAt) {
+                drawPointMarker(ctx, toPxX(fn.holeAt.x), toPxY(fn.holeAt.y), false, "#2563eb");
+                if (fn.domainCheck(fn.holeAt.x)) {
+                    const fy = fn.eval(fn.holeAt.x, k);
+                    drawPointMarker(ctx, toPxX(fn.holeAt.x), toPxY(fy), true, "#2563eb");
+                }
+            }
+            const activeJump = fn.getJump ? fn.getJump(k) : fn.jumpAt;
+            if (activeJump) {
+                const isEqual = Math.abs(activeJump.yLeft - activeJump.yRight) < 1e-4;
+                if (isEqual) {
+                    drawPointMarker(ctx, toPxX(activeJump.x), toPxY(activeJump.yRight), true, "#2563eb");
+                } else {
+                    drawPointMarker(ctx, toPxX(activeJump.x), toPxY(activeJump.yLeft), false, "#2563eb");
+                    drawPointMarker(ctx, toPxX(activeJump.x), toPxY(activeJump.yRight), true, "#2563eb");
+                }
+            }
+
+            // Pontos dinâmicos de aproximação lateral (a - delta e a + delta)
+            const xL = state.a - state.delta;
+            const xR = state.a + state.delta;
+            const yL = fn.eval(xL, k);
+            const yR = fn.eval(xR, k);
+
+            if (Number.isFinite(yL) && yL >= yMin && yL <= yMax) {
+                drawPointMarker(ctx, toPxX(xL), toPxY(yL), true, "#f59e0b");
+            }
+            if (Number.isFinite(yR) && yR >= yMin && yR <= yMax) {
+                drawPointMarker(ctx, toPxX(xR), toPxY(yR), true, "#059669");
+            }
+
+            // Etiqueta x = a no topo
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "bold 12px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`a = ${state.a.toFixed(1)}`, pxA, 16);
+        }
+
+        // Interação rato/toque no canvas principal
+        const mainCanvas = document.getElementById('graphCanvas');
+        function handleCanvasPointer(e) {
+            const rect = mainCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const relX = (clientX - rect.left) / rect.width;
+            const xVal = state.view.xMin + relX * (state.view.xMax - state.view.xMin);
+            const clamped = Math.round(xVal * 10) / 10;
+            updateA(clamped);
+        }
+        mainCanvas.addEventListener('mousedown', e => { state.isDragging = true; handleCanvasPointer(e); });
+        window.addEventListener('mousemove', e => { if (state.isDragging) handleCanvasPointer(e); });
+        window.addEventListener('mouseup', () => { state.isDragging = false; });
+        mainCanvas.addEventListener('touchstart', e => { state.isDragging = true; handleCanvasPointer(e); }, { passive: true });
+        mainCanvas.addEventListener('touchmove', e => { if (state.isDragging) handleCanvasPointer(e); }, { passive: true });
+        mainCanvas.addEventListener('touchend', () => { state.isDragging = false; });
+
+        // --- MÓDULO DE EXERCÍCIOS (QUIZ) ---
+        const quizQuestions = [
+            {
+                title: "Leitura Gráfica — Condição Falhada",
+                question: "Observa o gráfico da função f representado ao lado em torno de x = 1. Porque razão f NÃO é contínua em x = 1?",
+                options: [
+                    "Porque f(1) não está definido (não existe imagem).",
+                    "Porque os limites laterais em x = 1 são diferentes.",
+                    "Porque lim(x→1) f(x) ≠ f(1), embora ambos existam.",
+                    "A função é contínua em x = 1."
+                ],
+                correct: 2,
+                explanation: "No gráfico, quando x → 1 (tanto pela esquerda como pela direita), a função aproxima-se de y = 2. No entanto, o ponto cheio indica que f(1) = 1. Como lim(x→1) f(x) = 2 ≠ f(1) = 1, trata-se de uma descontinuidade evitável.",
+                draw: (ctx, w, h) => {
+                    const { toPxX, toPxY } = drawCoordinateSystem(ctx, w, h, -2, 4, -1, 4);
+                    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.moveTo(toPxX(-2), toPxY(-1)); ctx.lineTo(toPxX(4), toPxY(5)); ctx.stroke();
+                    drawPointMarker(ctx, toPxX(1), toPxY(2), false, "#2563eb");
+                    drawPointMarker(ctx, toPxX(1), toPxY(1), true, "#2563eb");
+                }
+            },
+            {
+                title: "Classificação de Descontinuidade",
+                question: "Considera o gráfico representado em x = 0. Como se classifica o comportamento da função neste ponto?",
+                options: [
+                    "Contínua em x = 0.",
+                    "Descontinuidade evitável.",
+                    "Descontinuidade de salto (1.ª espécie).",
+                    "Descontinuidade infinita."
+                ],
+                correct: 2,
+                explanation: "À esquerda de 0 o limite é 1 (bola aberta em (0, 1)) e à direita de 0 o limite e a imagem são 2,5 (bola fechada em (0, 2,5)). Como os limites laterais são finitos mas distintos, existe uma descontinuidade de salto.",
+                draw: (ctx, w, h) => {
+                    const { toPxX, toPxY } = drawCoordinateSystem(ctx, w, h, -3, 3, -1, 4);
+                    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.moveTo(toPxX(-3), toPxY(1)); ctx.lineTo(toPxX(0), toPxY(1)); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(toPxX(0), toPxY(2.5)); ctx.lineTo(toPxX(3), toPxY(3.5)); ctx.stroke();
+                    drawPointMarker(ctx, toPxX(0), toPxY(1), false, "#2563eb");
+                    drawPointMarker(ctx, toPxX(0), toPxY(2.5), true, "#2563eb");
+                }
+            },
+            {
+                title: "Domínio e Continuidade",
+                question: "Para a função f(x) = (x² - 4) / (x - 2), qual das afirmações seguintes é verdadeira em x = 2?",
+                options: [
+                    "f é contínua em x = 2 porque (x² - 4)/(x - 2) = x + 2.",
+                    "f tem uma assíntota vertical em x = 2.",
+                    "f não é contínua em x = 2 porque 2 não pertence ao domínio de f.",
+                    "Os limites laterais em x = 2 são diferentes."
+                ],
+                correct: 2,
+                explanation: "A simplificação algébrica (x² - 4)/(x - 2) = x + 2 só é válida para x ≠ 2. Como o denominador se anula em x = 2, f(2) não existe, falhando logo a 1.ª condição de continuidade (existe um buraco em (2, 4)).",
+                draw: (ctx, w, h) => {
+                    const { toPxX, toPxY } = drawCoordinateSystem(ctx, w, h, -1, 4, 0, 6);
+                    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.moveTo(toPxX(-1), toPxY(1)); ctx.lineTo(toPxX(4), toPxY(6)); ctx.stroke();
+                    drawPointMarker(ctx, toPxX(2), toPxY(4), false, "#2563eb");
+                }
+            },
+            {
+                title: "Cálculo de Parâmetro para Continuidade",
+                question: "Seja f(x) = 2x + 1 para x < 1 e f(x) = x² + k para x ≥ 1. Qual deve ser o valor de k para que f seja contínua em x = 1?",
+                options: [
+                    "k = 1",
+                    "k = 2",
+                    "k = 3",
+                    "k = 0"
+                ],
+                correct: 1,
+                explanation: "Para haver continuidade em x = 1, precisamos que lim(x→1⁻) f(x) = lim(x→1⁺) f(x) = f(1). À esquerda: 2(1) + 1 = 3. À direita: 1² + k = 1 + k. Igualando: 1 + k = 3 ⇔ k = 2.",
+                draw: (ctx, w, h) => {
+                    const { toPxX, toPxY } = drawCoordinateSystem(ctx, w, h, -1, 3, 0, 5);
+                    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.moveTo(toPxX(-1), toPxY(-1)); ctx.lineTo(toPxX(1), toPxY(3)); ctx.stroke();
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeStyle = "#9333ea";
+                    ctx.beginPath();
+                    for (let x = 1; x <= 2.5; x += 0.05) {
+                        const y = x * x + 2;
+                        if (x === 1) ctx.moveTo(toPxX(x), toPxY(y)); else ctx.lineTo(toPxX(x), toPxY(y));
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    drawPointMarker(ctx, toPxX(1), toPxY(3), true, "#2563eb");
+                }
+            },
+            {
+                title: "Assíntota Vertical",
+                question: "Observa o comportamento de f(x) = 1 / (x - 1)² junto a x = 1. O que acontece ao limite quando x → 1?",
+                options: [
+                    "O limite é +∞, logo a função é descontínua em x = 1.",
+                    "O limite é 0, logo a função é contínua.",
+                    "Os limites laterais são diferentes (-∞ e +∞).",
+                    "Existe uma descontinuidade evitável."
+                ],
+                correct: 0,
+                explanation: "Como (x - 1)² > 0 para qualquer x ≠ 1, tanto à esquerda como à direita de 1 a função tende para +∞. Como o limite não é finito (nem existe f(1)), a função apresenta uma descontinuidade infinita.",
+                draw: (ctx, w, h) => {
+                    const { toPxX, toPxY } = drawCoordinateSystem(ctx, w, h, -1, 3, -1, 5);
+                    ctx.setLineDash([5, 4]); ctx.strokeStyle = "#e11d48";
+                    ctx.beginPath(); ctx.moveTo(toPxX(1), 0); ctx.lineTo(toPxX(1), h); ctx.stroke();
+                    ctx.setLineDash([]); ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    for (let x = -1; x <= 0.65; x += 0.02) {
+                        const y = 1 / Math.pow(x - 1, 2);
+                        if (x === -1) ctx.moveTo(toPxX(x), toPxY(y)); else ctx.lineTo(toPxX(x), toPxY(y));
+                    }
+                    ctx.stroke();
+                    ctx.beginPath();
+                    for (let x = 1.35; x <= 3; x += 0.02) {
+                        const y = 1 / Math.pow(x - 1, 2);
+                        if (x === 1.35) ctx.moveTo(toPxX(x), toPxY(y)); else ctx.lineTo(toPxX(x), toPxY(y));
+                    }
+                    ctx.stroke();
+                }
+            },
+            {
+                title: "Continuidade num Intervalo",
+                question: "Se uma função f é contínua no intervalo fechado [0, 3], qual das seguintes situações é IMPOSSÍVEL acontecer no seu gráfico?",
+                options: [
+                    "A função ter um máximo absoluto em x = 2.",
+                    "O gráfico ter um bico (ponto anguloso) em x = 1.",
+                    "O gráfico apresentar uma interrupção (salto) em x = 1,5.",
+                    "A função ser constante igual a 2 em todo o intervalo."
+                ],
+                correct: 2,
+                explanation: "Uma função contínua num intervalo não pode ter saltos, buracos nem assíntotas verticais nesse intervalo. Note-se que um ponto anguloso (como |x - 1|) impede a diferenciabilidade, mas mantém a continuidade!",
+                draw: (ctx, w, h) => {
+                    const { toPxX, toPxY } = drawCoordinateSystem(ctx, w, h, -0.5, 3.5, 0, 4);
+                    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(toPxX(0), toPxY(2));
+                    ctx.lineTo(toPxX(1), toPxY(1));
+                    ctx.lineTo(toPxX(2), toPxY(3));
+                    ctx.lineTo(toPxX(3), toPxY(2.5));
+                    ctx.stroke();
+                }
+            }
+        ];
+
+        let quizState = {
+            current: 0,
+            score: 0,
+            answered: false
+        };
+
+        function renderQuizQuestion() {
+            const q = quizQuestions[quizState.current];
+            document.getElementById('quiz-badge').textContent = `Questão ${quizState.current + 1} de ${quizQuestions.length}`;
+            document.getElementById('quiz-title').textContent = q.title;
+            document.getElementById('quiz-question').textContent = q.question;
+            document.getElementById('quiz-score').textContent = `${quizState.score} / ${quizQuestions.length}`;
+
+            const fb = document.getElementById('quiz-feedback');
+            fb.classList.add('hidden');
+            document.getElementById('btn-next-quiz').classList.add('hidden');
+            quizState.answered = false;
+
+            const optsDiv = document.getElementById('quiz-options');
+            optsDiv.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-sm font-medium text-slate-700 transition flex items-center gap-3";
+                btn.innerHTML = `<span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">${String.fromCharCode(65 + idx)}</span><span>${opt}</span>`;
+                btn.onclick = () => selectQuizOption(idx, btn);
+                optsDiv.appendChild(btn);
+            });
+
+            const qCanvas = document.getElementById('quizCanvas');
+            const { ctx, width, height } = setupCanvas(qCanvas);
+            q.draw(ctx, width, height);
+        }
+
+        function selectQuizOption(idx, clickedBtn) {
+            if (quizState.answered) return;
+            quizState.answered = true;
+
+            const q = quizQuestions[quizState.current];
+            const isCorrect = idx === q.correct;
+            if (isCorrect) quizState.score++;
+
+            document.getElementById('quiz-score').textContent = `${quizState.score} / ${quizQuestions.length}`;
+
+            const buttons = document.getElementById('quiz-options').children;
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].classList.remove('hover:border-blue-400', 'hover:bg-blue-50/50');
+                if (i === q.correct) {
+                    buttons[i].classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                } else if (i === idx && !isCorrect) {
+                    buttons[i].classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                } else {
+                    buttons[i].classList.add('opacity-60');
+                }
+            }
+
+            const fb = document.getElementById('quiz-feedback');
+            fb.classList.remove('hidden');
+            if (isCorrect) {
+                fb.className = "mt-6 p-4 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-sm leading-relaxed";
+                fb.innerHTML = `<strong>✓ Correto!</strong> ${q.explanation}`;
+            } else {
+                fb.className = "mt-6 p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-sm leading-relaxed";
+                fb.innerHTML = `<strong>✕ Resposta incorreta.</strong> ${q.explanation}`;
+            }
+
+            const nextBtn = document.getElementById('btn-next-quiz');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = quizState.current < quizQuestions.length - 1 ? "Próxima Questão →" : "Concluir Teste";
+        }
+
+        function nextQuestion() {
+            if (quizState.current < quizQuestions.length - 1) {
+                quizState.current++;
+                renderQuizQuestion();
+            } else {
+                const fb = document.getElementById('quiz-feedback');
+                fb.className = "mt-6 p-5 rounded-xl border border-blue-300 bg-blue-50 text-blue-950 text-sm";
+                fb.innerHTML = `<strong>Teste concluído!</strong> Obtiveste <strong>${quizState.score} em ${quizQuestions.length}</strong> questões corretas. Podes reiniciar os exercícios ou voltar ao laboratório gráfico para explorar mais casos.`;
+                document.getElementById('btn-next-quiz').classList.add('hidden');
+            }
+        }
+
+        function resetQuiz() {
+            quizState = { current: 0, score: 0, answered: false };
+            renderQuizQuestion();
+        }
+
+        // Inicialização
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('view-explore').classList.contains('hidden')) drawMainGraph();
+            if (!document.getElementById('view-quiz').classList.contains('hidden')) renderQuizQuestion();
+        });
+
+        selectFunction();
+    </script>
+</body>
+</html>
